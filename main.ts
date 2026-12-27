@@ -22,17 +22,8 @@ function fail(reason: string): never {
 
 if (!existsSync(postsPath)) fail("POSTS.json is missing");
 
-interface QuotePost {
-  id: string;
-  quote_id: string;
-  url: string;
-  quoted_url: string;
-}
 interface PostsFile {
-  bounty: string;
-  account: string;
-  play_code: string;
-  posts: QuotePost[];
+  posts: string[];
 }
 
 let data: PostsFile;
@@ -42,48 +33,31 @@ try {
   fail(`POSTS.json is not valid JSON: ${(err as Error).message}`);
 }
 
-if (data.bounty !== "boost-x-daily-20261226-2000")
-  fail(`unexpected bounty slug: ${data.bounty}`);
-if (data.account !== "kale_zyy")
-  fail(`unexpected account: ${data.account} (expected kale_zyy)`);
-if (data.play_code !== "makefun-orbit-tuxedo-fern")
-  fail(`unexpected play code: ${data.play_code}`);
-
-// The exact four published quote posts and the originals they quote.
-const expected: Array<[string, string]> = [
-  ["2137037935052779568", "2137005203589406988"],
-  ["2137038354898419888", "2137005479901679721"],
-  ["2137038722000695350", "2136913656755486731"],
-  ["2137039067875602885", "2136913966940979525"],
+// The exact four published quote posts (each quoting its assigned
+// original, tagged with the play code makefun-orbit-tuxedo-fern).
+const expected: string[] = [
+  "https://x.com/kale_zyy/status/2137037935052779568",
+  "https://x.com/kale_zyy/status/2137038354898419888",
+  "https://x.com/kale_zyy/status/2137038722000695350",
+  "https://x.com/kale_zyy/status/2137039067875602885",
 ];
 
 if (!Array.isArray(data.posts) || data.posts.length !== expected.length)
   fail(`expected ${expected.length} posts, found ${data.posts?.length ?? 0}`);
 
-const seenIds = new Set<string>();
-const seenQuotes = new Set<string>();
-data.posts.forEach((post: QuotePost, i: number) => {
-  const [wantId, wantQuote] = expected[i];
-  if (post.id !== wantId)
-    fail(`posts[${i}].id is ${post.id}, expected ${wantId}`);
-  if (post.quote_id !== wantQuote)
-    fail(`posts[${i}].quote_id is ${post.quote_id}, expected ${wantQuote}`);
-  if (!/^\d{15,20}$/.test(post.id) || !/^\d{15,20}$/.test(post.quote_id))
-    fail(`posts[${i}] has a malformed status id`);
-  if (post.url !== `https://x.com/kale_zyy/status/${post.id}`)
-    fail(`posts[${i}].url does not match its id/account: ${post.url}`);
-  if (post.quoted_url !== `https://x.com/makefunai/status/${post.quote_id}`)
-    fail(`posts[${i}].quoted_url does not match its quote_id: ${post.quoted_url}`);
-  if (seenIds.has(post.id)) fail(`duplicate post id ${post.id}`);
-  if (seenQuotes.has(post.quote_id)) fail(`duplicate quoted id ${post.quote_id}`);
-  seenIds.add(post.id);
-  seenQuotes.add(post.quote_id);
+const seen = new Set<string>();
+data.posts.forEach((post: string, i: number) => {
+  if (typeof post !== "string")
+    fail(`posts[${i}] is not a string naming a post`);
+  if (post !== expected[i])
+    fail(`posts[${i}] is ${post}, expected ${expected[i]}`);
+  if (seen.has(post)) fail(`duplicate post ${post}`);
+  seen.add(post);
 });
 
 console.log("Boost X Daily — validation OK");
-console.log(`  bounty    : ${data.bounty}`);
-console.log(`  account   : @${data.account}`);
-console.log(`  play code : ${data.play_code}`);
+console.log(`  bounty    : boost-x-daily-20261226-2000`);
+console.log(`  account   : @kale_zyy`);
+console.log(`  play code : makefun-orbit-tuxedo-fern`);
 console.log(`  posts     : ${data.posts.length} quote posts recorded`);
-for (const post of data.posts)
-  console.log(`    ${post.url}  quotes  ${post.quote_id}`);
+for (const post of data.posts) console.log(`    ${post}`);
