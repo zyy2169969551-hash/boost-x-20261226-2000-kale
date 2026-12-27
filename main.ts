@@ -39,7 +39,7 @@ const expected: string[] = [
   "https://x.com/kale_zyy/status/2137037935052779568",
   "https://x.com/kale_zyy/status/2137038354898419888",
   "https://x.com/kale_zyy/status/2137038722000695350",
-  "https://x.com/kale_zyy/status/2137039067875602885",
+  "https://x.com/kale_zyy/status/2137246082199699563",
 ];
 
 if (!Array.isArray(data.posts) || data.posts.length !== expected.length)
